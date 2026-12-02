@@ -12,7 +12,7 @@
 
 window.AUTONOVA_CONFIG = {
   // Connector "AutoNova WWW" (strona internetowa)
-  wwwBeaconUrl: "WKLEJ_TUTAJ_ADRES_SKRYPTU_CONNECTORA_AUTONOVA_WWW",
+  wwwBeaconUrl: "https://cdn.c360a.salesforce.com/beacon/c360a/aecd8d0b-e396-41ed-946e-e5da2545c72a/scripts/c360a.min.js",
 
   // Connector "AutoNova App" (aplikacja mobilna)
   appBeaconUrl: "WKLEJ_TUTAJ_ADRES_SKRYPTU_CONNECTORA_AUTONOVA_APP"
