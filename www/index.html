@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoNova – salon i serwis</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="index.html">AUTO<span>NOVA</span></a>
+    <nav>
+      <a href="index.html">Modele</a>
+      <a href="model.html?m=NOVA-E">Elektryczne</a>
+      <a href="index.html#serwis">Serwis</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Nowa Nova E. W pełni elektryczna.</h1>
+      <p>Sprawdź modele AutoNova, skonfiguruj swoje auto i umów się na jazdę próbną.</p>
+    </section>
+
+    <h2>Nasze modele</h2>
+    <div class="grid" id="models"></div>
+
+    <section class="card" id="serwis" style="margin-top:24px">
+      <h3>Serwis AutoNova</h3>
+      <p>Przegląd, opony, diagnostyka. Wizytę umówisz najszybciej w aplikacji AutoNova App.</p>
+    </section>
+
+    <section class="event-log">
+      <span id="sdk-status" class="sdk-status">…</span>
+      <h4>Co poszło do Data Cloud</h4>
+      <p class="hint">Panel tylko do nauki, na prawdziwej stronie go nie ma. Te same wpisy zobaczysz w konsoli przeglądarki (F12).</p>
+      <ul id="event-log-list"></ul>
+      <div class="log-tools"><button onclick="AutoNova.resetConsent()">Wyczyść zgodę i odśwież</button></div>
+    </section>
+  </main>
+
+  <footer>AutoNova to fikcyjna marka stworzona do nauki Salesforce Data Cloud.</footer>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/models.js"></script>
+  <script src="../shared/autonova-sdk.js"></script>
+  <script src="sitemap.js"></script>
+  <script>
+    document.getElementById("models").innerHTML = AUTONOVA_MODELS.map(m =>
+      '<article class="card">' + carSvg(m.color) +
+      '<span class="tag">' + m.type + '</span><span class="tag ' + (m.fuel === "Elektryczny" ? "ev" : "") + '">' + m.fuel + '</span>' +
+      '<h3>' + m.name + '</h3><p>' + m.desc + '</p><div class="price">' + m.price + '</div>' +
+      '<a class="btn" href="model.html?m=' + m.id + '">Zobacz model</a></article>'
+    ).join("");
+
+    AutoNova.start(AUTONOVA_CONFIG.wwwBeaconUrl, autonovaWwwSitemap);
+  </script>
+</body>
+</html>

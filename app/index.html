@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoNova App</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    body { background: #dfe4ec; }
+    .phone { width: 380px; max-width: 100%; margin: 24px auto; background: #fff; border-radius: 36px; border: 10px solid #11161f; min-height: 700px; overflow: hidden; display: flex; flex-direction: column; }
+    .app-bar { background: #11161f; color: #fff; padding: 18px 20px 14px; }
+    .app-bar .logo { font-size: 17px; }
+    .app-bar small { display: block; color: #9aa5b8; margin-top: 2px; }
+    .screen { padding: 18px 20px; flex: 1; }
+    .screen[hidden] { display: none; }
+    .tile { display: block; width: 100%; text-align: left; background: #f3f5f9; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; font-size: 15px; cursor: pointer; color: var(--ink); }
+    .tile strong { display: block; }
+    .tile span { color: var(--muted); font-size: 13px; }
+    .back { background: none; border: 0; color: var(--brand); padding: 0; margin-bottom: 10px; cursor: pointer; font-size: 14px; }
+    .tabbar { display: flex; border-top: 1px solid var(--line); }
+    .tabbar button { flex: 1; background: none; border: 0; padding: 12px 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .side { max-width: 760px; margin: 0 auto 32px; padding: 0 16px; }
+    .demo-users { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="app-bar">
+      <span class="logo">AUTO<span>NOVA</span> App</span>
+      <small id="hello">Twoje auto w jednym miejscu</small>
+    </div>
+
+    <!-- Ekran 1: logowanie -->
+    <section class="screen" id="s-login">
+      <h3>Zaloguj się</h3>
+      <form id="login-form">
+        <label for="l-id">ID użytkownika aplikacji</label><input id="l-id" required placeholder="APP-1001">
+        <label for="l-first">Imię</label><input id="l-first" required>
+        <label for="l-last">Nazwisko</label><input id="l-last" required>
+        <label for="l-phone">Telefon</label><input id="l-phone" required placeholder="+48 600-100-200">
+        <p><button class="btn" style="width:100%;margin-top:16px">Zaloguj</button></p>
+      </form>
+      <p class="demo-users">W prawdziwej aplikacji te dane przyszłyby z konta użytkownika. Tu wpisujesz je sama, żeby sterować scenariuszem testowym.</p>
+    </section>
+
+    <!-- Ekran 2: start -->
+    <section class="screen" id="s-home" hidden>
+      <button class="tile" data-go="s-service"><strong>Umów serwis</strong><span>Przegląd, opony, diagnostyka</span></button>
+      <button class="tile" data-go="s-ev"><strong>Odkryj Nova E</strong><span>Sprawdź, czy elektryk pasuje do Ciebie</span></button>
+      <button class="tile" data-go="s-config"><strong>Konfigurator</strong><span>Zbuduj swoją Novę</span></button>
+      <button class="tile" id="logout"><strong>Wyloguj</strong><span>Zmień użytkownika testowego</span></button>
+    </section>
+
+    <!-- Ekran 3: serwis -->
+    <section class="screen" id="s-service" hidden>
+      <button class="back" data-go="s-home">‹ Wróć</button>
+      <h3>Umów serwis</h3>
+      <label for="sv-type">Rodzaj wizyty</label>
+      <select id="sv-type"><option value="SERVICE-INSPECTION">Przegląd okresowy</option><option value="SERVICE-TYRES">Wymiana opon</option><option value="SERVICE-DIAG">Diagnostyka</option></select>
+      <label for="sv-date">Termin</label><input id="sv-date" type="date">
+      <p><button class="btn" id="sv-btn" style="width:100%;margin-top:16px">Zarezerwuj</button></p>
+      <div id="sv-ok" class="success" hidden>Wizyta zarezerwowana.</div>
+    </section>
+
+    <!-- Ekran 4: EV -->
+    <section class="screen" id="s-ev" hidden>
+      <button class="back" data-go="s-home">‹ Wróć</button>
+      <div id="ev-car"></div>
+      <h3>Nova E</h3>
+      <p>Zasięg do 520 km, ładowanie 10–80% w 28 minut. Dopłata do wymiany starego auta do 15 000 zł.</p>
+      <p><button class="btn" data-go="s-config" style="width:100%">Skonfiguruj Nova E</button></p>
+    </section>
+
+    <!-- Ekran 5: konfigurator -->
+    <section class="screen" id="s-config" hidden>
+      <button class="back" data-go="s-home">‹ Wróć</button>
+      <h3>Konfigurator</h3>
+      <label for="c-model">Model</label>
+      <select id="c-model"></select>
+      <p><button class="btn" id="c-btn" style="width:100%;margin-top:16px">Zapisz konfigurację</button></p>
+      <div id="c-ok" class="success" hidden>Konfiguracja zapisana w Twoim garażu.</div>
+    </section>
+
+    <nav class="tabbar"><button data-go="s-home">Start</button><button data-go="s-service">Serwis</button><button data-go="s-ev">EV</button></nav>
+  </div>
+
+  <div class="side">
+    <section class="event-log">
+      <span id="sdk-status" class="sdk-status">…</span>
+      <h4>Co poszło do Data Cloud</h4>
+      <p class="hint">W prawdziwej aplikacji mobilnej robi to Mobile SDK. Tu symulujemy ją stroną i connectorem typu Website. Po stronie Data Cloud działa to prawie tak samo.</p>
+      <ul id="event-log-list"></ul>
+      <div class="log-tools"><button onclick="AutoNova.resetConsent()">Wyczyść zgodę i odśwież</button></div>
+    </section>
+  </div>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/models.js"></script>
+  <script src="../shared/autonova-sdk.js"></script>
+  <script>
+    const USER_KEY = "autonova_app_user";
+
+    // Aplikacja jest jednym ekranem (SPA), więc sitemap jest minimalna:
+    // zdarzenia wysyłamy sami przy akcjach użytkownika.
+    function appSitemap(SI) {
+      SI.initSitemap({
+        global: { onActionEvent: e => e },
+        pageTypeDefault: { name: "app", interaction: { name: "Open App" } },
+        pageTypes: []
+      });
+    }
+
+    // --- nawigacja między ekranami ---
+    function go(id) {
+      if (!localStorage.getItem(USER_KEY) && id !== "s-login") id = "s-login";
+      document.querySelectorAll(".screen").forEach(s => s.hidden = s.id !== id);
+      if (id === "s-ev") {
+        const ev = AUTONOVA_MODELS.find(m => m.id === "NOVA-E");
+        AutoNova.catalogEvent("View Catalog Object", "Product", ev.id, ev.name);
+      }
+    }
+    document.addEventListener("click", e => {
+      const t = e.target.closest("[data-go]");
+      if (t) go(t.getAttribute("data-go"));
+    });
+
+    document.getElementById("ev-car").innerHTML = carSvg("#0b7a75");
+    document.getElementById("c-model").innerHTML = AUTONOVA_MODELS.map(m => '<option value="' + m.id + '">' + m.name + ' (' + m.fuel + ')</option>').join("");
+
+    // --- logowanie = moment, w którym wiemy, kim jest użytkownik ---
+    document.getElementById("login-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const user = {
+        appUserId: document.getElementById("l-id").value.trim(),
+        firstName: document.getElementById("l-first").value.trim(),
+        lastName: document.getElementById("l-last").value.trim(),
+        phone: document.getElementById("l-phone").value.trim()
+      };
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      // Uwaga: aplikacja NIE zna e-maila. Do profilu z CRM dopasuje się po imieniu, nazwisku i telefonie.
+      AutoNova.identify(user);
+      showUser();
+      go("s-home");
+    });
+
+    document.getElementById("logout").addEventListener("click", () => {
+      localStorage.removeItem(USER_KEY);
+      showUser();
+      go("s-login");
+    });
+
+    function showUser() {
+      const u = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+      document.getElementById("hello").textContent = u ? "Cześć, " + u.firstName + " (" + u.appUserId + ")" : "Twoje auto w jednym miejscu";
+    }
+
+    // --- serwis ---
+    document.getElementById("sv-btn").addEventListener("click", () => {
+      const sel = document.getElementById("sv-type");
+      AutoNova.catalogEvent("Book Service", "Service", sel.value, sel.options[sel.selectedIndex].text);
+      document.getElementById("sv-ok").hidden = false;
+    });
+
+    // --- konfigurator ---
+    document.getElementById("c-btn").addEventListener("click", () => {
+      const m = AUTONOVA_MODELS.find(x => x.id === document.getElementById("c-model").value);
+      AutoNova.catalogEvent("Configure Model", "Product", m.id, m.name);
+      document.getElementById("c-ok").hidden = false;
+    });
+
+    showUser();
+    go(localStorage.getItem(USER_KEY) ? "s-home" : "s-login");
+    AutoNova.start(AUTONOVA_CONFIG.appBeaconUrl, appSitemap);
+  </script>
+</body>
+</html>

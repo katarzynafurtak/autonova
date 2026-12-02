@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoNova DMS – system dealerski</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    body { background: #eceff3; }
+    .topbar { background: #2c3440; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+    th { background: #f3f5f8; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .card { margin-bottom: 20px; overflow-x: auto; }
+    textarea { width: 100%; min-height: 220px; font-family: Menlo, Consolas, monospace; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+    code { background: #f0f2f6; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="logo">AUTO<span>NOVA</span> DMS</span>
+    <nav><a href="#vehicles">Pojazdy</a><a href="#visits">Wizyty serwisowe</a><a href="#export">Eksport do Data Cloud</a></nav>
+  </header>
+
+  <main class="container">
+    <p>Symulacja systemu dealerskiego (Dealer Management System). W prawdziwym projekcie dane z takiego systemu wysyła do Data Cloud middleware, np. MuleSoft. Tu ten krok robisz sama w Postmanie, a ten panel przygotowuje Ci dane.</p>
+
+    <section class="card" id="vehicles">
+      <h3>Pojazdy</h3>
+      <table><thead><tr><th>VIN</th><th>Model</th><th>Rok</th><th>Napęd</th><th>Właściciel</th><th>E-mail</th><th>Telefon</th></tr></thead><tbody id="veh-body"></tbody></table>
+    </section>
+
+    <section class="card" id="visits">
+      <h3>Wizyty serwisowe</h3>
+      <table><thead><tr><th>ID wizyty</th><th>VIN</th><th>Data</th><th>Rodzaj</th><th>Przebieg</th><th>Dealer</th></tr></thead><tbody id="vis-body"></tbody></table>
+      <h4 style="margin-top:18px">Dodaj wizytę</h4>
+      <form id="add-visit" class="row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
+        <div><label>VIN</label><select id="av-vin"></select></div>
+        <div><label>Rodzaj</label><select id="av-type"><option>Przegląd okresowy</option><option>Wymiana opon</option><option>Naprawa</option></select></div>
+        <div><label>Przebieg (km)</label><input id="av-km" type="number" value="60000"></div>
+        <div><button class="btn">Dodaj</button></div>
+      </form>
+    </section>
+
+    <section class="card" id="export">
+      <h3>Eksport do Data Cloud (Ingestion API, streaming)</h3>
+      <p>Każdy obiekt ze schematu YAML to osobny endpoint. Skopiuj body i wyślij w Postmanie metodą <code>POST</code>:</p>
+      <p><code>https://{TENANT_ENDPOINT}/api/v1/ingest/sources/{NAZWA_API_CONNECTORA}/vehicle</code></p>
+      <div class="toolbar"><button class="btn btn-secondary" data-copy="out-veh">Kopiuj body: vehicle</button></div>
+      <textarea id="out-veh" readonly></textarea>
+      <p style="margin-top:18px"><code>https://{TENANT_ENDPOINT}/api/v1/ingest/sources/{NAZWA_API_CONNECTORA}/serviceVisit</code></p>
+      <div class="toolbar"><button class="btn btn-secondary" data-copy="out-vis">Kopiuj body: serviceVisit</button></div>
+      <textarea id="out-vis" readonly></textarea>
+      <p class="hint">Poprawna odpowiedź API to <code>202 Accepted</code>. Dane pojawiają się w Data Cloud z kilkuminutowym opóźnieniem.</p>
+    </section>
+  </main>
+
+  <footer>AutoNova to fikcyjna marka stworzona do nauki Salesforce Data Cloud.</footer>
+
+  <script>
+    // Dane testowe ułożone pod scenariusz kursu:
+    // Anna  – auto z 2021 (stare) → po odsłonach EV trafi do segmentu
+    // Piotr – auto z 2024 (nowe)  → nie trafi
+    // Marta – auto z 2019 (stare), ale bez zainteresowania EV → nie trafi
+    const now = new Date();
+    const daysAgo = d => new Date(now.getTime() - d * 864e5).toISOString();
+
+    const vehicles = [
+      { vin: "WAN0VA21S00012345", model: "Nova S", modelYear: 2021, fuelType: "Benzyna",
+        ownerFirstName: "Anna", ownerLastName: "Kowalska", ownerEmail: "anna.kowalska@example.com", ownerPhone: "+48600100200" },
+      { vin: "WAN0VA24X00067890", model: "Nova X", modelYear: 2024, fuelType: "Hybryda",
+        ownerFirstName: "Piotr", ownerLastName: "Nowak", ownerEmail: "piotr.nowak@example.com", ownerPhone: "+48600100300" },
+      { vin: "WAN0VA19S00011111", model: "Nova S", modelYear: 2019, fuelType: "Benzyna",
+        ownerFirstName: "Marta", ownerLastName: "Zielińska", ownerEmail: "marta.zielinska@example.com", ownerPhone: "+48600100400" }
+    ];
+
+    const visits = [
+      { visitId: "SV-0001", vin: "WAN0VA21S00012345", visitType: "Przegląd okresowy", mileageKm: 58200, dealer: "AutoNova Warszawa", visitDate: daysAgo(40) },
+      { visitId: "SV-0002", vin: "WAN0VA24X00067890", visitType: "Wymiana opon", mileageKm: 12400, dealer: "AutoNova Kraków", visitDate: daysAgo(15) },
+      { visitId: "SV-0003", vin: "WAN0VA19S00011111", visitType: "Naprawa", mileageKm: 121900, dealer: "AutoNova Warszawa", visitDate: daysAgo(70) }
+    ];
+
+    function ownerEmail(vin) { return (vehicles.find(v => v.vin === vin) || {}).ownerEmail; }
+
+    function render() {
+      document.getElementById("veh-body").innerHTML = vehicles.map(v =>
+        `<tr><td>${v.vin}</td><td>${v.model}</td><td>${v.modelYear}</td><td>${v.fuelType}</td><td>${v.ownerFirstName} ${v.ownerLastName}</td><td>${v.ownerEmail}</td><td>${v.ownerPhone}</td></tr>`).join("");
+      document.getElementById("vis-body").innerHTML = visits.map(s =>
+        `<tr><td>${s.visitId}</td><td>${s.vin}</td><td>${s.visitDate.slice(0, 10)}</td><td>${s.visitType}</td><td>${s.mileageKm} km</td><td>${s.dealer}</td></tr>`).join("");
+      document.getElementById("av-vin").innerHTML = vehicles.map(v => `<option>${v.vin}</option>`).join("");
+
+      // Body w formacie Ingestion API: { "data": [ ...rekordy... ] }
+      const stamp = now.toISOString();
+      document.getElementById("out-veh").value = JSON.stringify({ data: vehicles.map(v => ({ ...v, lastModified: stamp })) }, null, 2);
+      document.getElementById("out-vis").value = JSON.stringify({ data: visits.map(s => ({ ...s, ownerEmail: ownerEmail(s.vin) })) }, null, 2);
+    }
+
+    document.getElementById("add-visit").addEventListener("submit", e => {
+      e.preventDefault();
+      visits.push({
+        visitId: "SV-" + String(visits.length + 1).padStart(4, "0"),
+        vin: document.getElementById("av-vin").value,
+        visitType: document.getElementById("av-type").value,
+        mileageKm: Number(document.getElementById("av-km").value),
+        dealer: "AutoNova Warszawa",
+        visitDate: new Date().toISOString()
+      });
+      render();
+    });
+
+    document.addEventListener("click", e => {
+      const id = e.target.getAttribute("data-copy");
+      if (!id) return;
+      const ta = document.getElementById(id);
+      ta.select();
+      navigator.clipboard.writeText(ta.value).then(() => { const b = e.target, t = b.textContent; b.textContent = "Skopiowano!"; setTimeout(() => b.textContent = t, 1500); });
+    });
+
+    render();
+  </script>
+</body>
+</html>

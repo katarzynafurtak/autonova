@@ -1,0 +1,43 @@
+openapi: 3.0.3
+components:
+  schemas:
+    vehicle:
+      type: object
+      properties:
+        vin:
+          type: string
+        model:
+          type: string
+        modelYear:
+          type: number
+        fuelType:
+          type: string
+        ownerFirstName:
+          type: string
+        ownerLastName:
+          type: string
+        ownerEmail:
+          type: string
+        ownerPhone:
+          type: string
+        lastModified:
+          type: string
+          format: date-time
+    serviceVisit:
+      type: object
+      properties:
+        visitId:
+          type: string
+        vin:
+          type: string
+        ownerEmail:
+          type: string
+        visitType:
+          type: string
+        dealer:
+          type: string
+        mileageKm:
+          type: number
+        visitDate:
+          type: string
+          format: date-time

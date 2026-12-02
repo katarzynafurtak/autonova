@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoNova – model</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="index.html">AUTO<span>NOVA</span></a>
+    <nav>
+      <a href="index.html">Modele</a>
+      <a href="model.html?m=NOVA-E">Elektryczne</a>
+      <a href="index.html#serwis">Serwis</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section class="card" id="model-card"></section>
+
+      <section class="card">
+        <h3>Konfigurator</h3>
+        <label for="cfg-color">Kolor</label>
+        <select id="cfg-color"><option>Biały perłowy</option><option>Grafitowy</option><option>Morski</option></select>
+        <label for="cfg-pack">Pakiet</label>
+        <select id="cfg-pack"><option>Comfort</option><option>Premium</option><option>Sport</option></select>
+        <p><button class="btn btn-secondary" id="cfg-btn" style="margin-top:14px">Zapisz konfigurację</button></p>
+        <div id="cfg-ok" class="success" hidden>Konfiguracja zapisana.</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:20px">
+      <h3>Umów jazdę próbną</h3>
+      <p>Zostaw dane, a doradca AutoNova potwierdzi termin.</p>
+      <form id="td-form">
+        <div class="row">
+          <div><label for="td-first">Imię</label><input id="td-first" required></div>
+          <div><label for="td-last">Nazwisko</label><input id="td-last" required></div>
+        </div>
+        <div class="row">
+          <div><label for="td-email">E-mail</label><input id="td-email" type="email" required></div>
+          <div><label for="td-phone">Telefon</label><input id="td-phone" placeholder="+48 600 100 200"></div>
+        </div>
+        <p><button class="btn" type="submit" style="margin-top:14px">Wyślij zgłoszenie</button></p>
+      </form>
+      <div id="td-ok" class="success" hidden>Dziękujemy! Doradca skontaktuje się z Tobą wkrótce.</div>
+    </section>
+
+    <section class="event-log">
+      <span id="sdk-status" class="sdk-status">…</span>
+      <h4>Co poszło do Data Cloud</h4>
+      <p class="hint">Panel tylko do nauki, na prawdziwej stronie go nie ma. Te same wpisy zobaczysz w konsoli przeglądarki (F12).</p>
+      <ul id="event-log-list"></ul>
+      <div class="log-tools"><button onclick="AutoNova.resetConsent()">Wyczyść zgodę i odśwież</button></div>
+    </section>
+  </main>
+
+  <footer>AutoNova to fikcyjna marka stworzona do nauki Salesforce Data Cloud.</footer>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/models.js"></script>
+  <script src="../shared/autonova-sdk.js"></script>
+  <script src="sitemap.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const model = AUTONOVA_MODELS.find(m => m.id === params.get("m")) || AUTONOVA_MODELS[0];
+    document.title = "AutoNova – " + model.name;
+    document.getElementById("model-card").innerHTML = carSvg(model.color) +
+      '<span class="tag">' + model.type + '</span><span class="tag ' + (model.fuel === "Elektryczny" ? "ev" : "") + '">' + model.fuel + '</span>' +
+      '<h3>' + model.name + '</h3><p>' + model.desc + '</p><div class="price">' + model.price + '</div>';
+
+    // Wejście na stronę modelu wysyła sitemap (sitemap.js).
+    AutoNova.start(AUTONOVA_CONFIG.wwwBeaconUrl, autonovaWwwSitemap);
+
+    // Konfigurator → zdarzenie Engagement
+    document.getElementById("cfg-btn").addEventListener("click", () => {
+      AutoNova.catalogEvent("Configure Model", "Product", model.id, model.name);
+      document.getElementById("cfg-ok").hidden = false;
+    });
+
+    // Jazda próbna → najpierw "kim jesteś" (Profile), potem "co zrobiłaś" (Engagement)
+    document.getElementById("td-form").addEventListener("submit", e => {
+      e.preventDefault();
+      AutoNova.identify({
+        firstName: document.getElementById("td-first").value.trim(),
+        lastName: document.getElementById("td-last").value.trim(),
+        email: document.getElementById("td-email").value.trim(),
+        phone: document.getElementById("td-phone").value.trim()
+      });
+      AutoNova.catalogEvent("Request Test Drive", "Product", model.id, model.name);
+      e.target.hidden = true;
+      document.getElementById("td-ok").hidden = false;
+    });
+  </script>
+</body>
+</html>
